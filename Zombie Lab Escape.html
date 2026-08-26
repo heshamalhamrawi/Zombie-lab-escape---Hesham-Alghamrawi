@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>الهروب الكبير من المعمل</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;font-family:'Cairo',sans-serif;direction:rtl;}
+  body{background:#1e2d3d;overflow-x:hidden;}
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:2px;}
+
+  /* ── ANIMATIONS ── */
+  @keyframes floatUp{from{transform:translateY(0) scale(1);opacity:.8;}80%{opacity:.3;}to{transform:translateY(-100vh) scale(.4);opacity:0;}}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.55;transform:scale(.97);}}
+  @keyframes zombieSway{0%,100%{transform:rotate(-6deg);}50%{transform:rotate(6deg);}}
+  @keyframes glow{0%,100%{box-shadow:0 0 8px #4ade8044;}50%{box-shadow:0 0 22px #4ade8099;}}
+  @keyframes flashBurst{0%{opacity:0;}8%{opacity:1;}60%{opacity:.85;}100%{opacity:0;}}
+  @keyframes plankLight{0%{background:linear-gradient(to right,#3b1f0a,#5c3317,#3b1f0a);}
+    15%{background:linear-gradient(to right,#fff8e0,#fffde8,#fff8e0);}
+    60%{background:linear-gradient(to right,#ffe090,#ffd060,#ffe090);}
+    100%{background:linear-gradient(to right,#3b1f0a,#5c3317,#3b1f0a);}}
+
+  /* ── SCREENS ── */
+  .screen{display:none;min-height:100vh;}
+  .screen.active{display:flex;flex-direction:column;}
+  #intro-screen{background:#f1f5f9;align-items:center;overflow-y:auto;}
+  #game-screen{background:linear-gradient(160deg,#1e2d3d 0%,#243447 40%,#162333 100%);position:relative;}
+
+  /* ── PARTICLES ── */
+  #particles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;}
+  .particle{position:absolute;bottom:-12px;border-radius:50%;background:rgba(74,222,128,.12);animation:floatUp linear infinite;}
+
+  /* ── INTRO NAV ── */
+  .intro-nav{
+    width:100%;padding:0 16px;display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:10;
+    background:rgba(241,245,249,.95);backdrop-filter:blur(14px);height:54px;
+  }
+  .intro-nav-title{font-size:15px;font-weight:900;color:#dc2626;display:flex;align-items:center;gap:7px;}
+  .intro-nav-sub{font-size:10px;color:#64748b;font-weight:600;}
+
+  /* ── INTRO CONTENT ── */
+  .intro-content{width:100%;max-width:720px;padding:0 16px 60px;display:flex;flex-direction:column;gap:36px;}
+  .hero-section{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 0 0;gap:18px;}
+  .hero-zombie{font-size:90px;line-height:1;animation:zombieSway 2.2s infinite ease-in-out;filter:drop-shadow(0 6px 16px rgba(220,38,38,.3));}
+  .hero-title{font-size:28px;font-weight:900;color:#0f172a;line-height:1.2;margin-bottom:5px;}
+  .hero-sub{font-size:12px;color:#64748b;font-weight:700;letter-spacing:3px;}
+  .story-card{max-width:480px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px 22px;line-height:1.9;color:#334155;font-size:14px;box-shadow:0 2px 12px rgba(0,0,0,.06);}
+  .stat-pills{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+  .stat-pill{display:flex;flex-direction:column;align-items:center;border-radius:12px;padding:12px 22px;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+  .stat-val{font-size:28px;font-weight:900;}
+  .stat-label{font-size:11px;font-weight:700;opacity:.75;}
+
+  /* ── RULES SECTION ── */
+  .section-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;border-bottom:2px solid #e2e8f0;padding-bottom:12px;}
+  .section-title{font-size:20px;font-weight:900;color:#0f172a;}
+  .rules-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+  .rule-card{border-radius:14px;padding:16px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+  .rule-icon{font-size:32px;}
+  .rule-title{font-size:15px;font-weight:900;}
+  .rule-desc{font-size:12px;color:#334155;line-height:1.7;}
+  .chars-list{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0;}
+  .char-row{display:flex;align-items:center;gap:10px;border-radius:12px;padding:8px 14px;}
+  .char-row-emoji{font-size:26px;}
+  .char-row-name{font-size:14px;font-weight:800;flex:1;}
+  .char-row-speed{font-size:12px;font-weight:700;border-radius:6px;padding:2px 9px;}
+
+  /* ── HOW TO PLAY ── */
+  .how-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,.06);}
+  .how-title{font-size:17px;font-weight:900;color:#0f172a;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .how-steps{display:flex;flex-direction:column;gap:10px;}
+  .how-step{display:flex;gap:12px;align-items:center;border-radius:12px;padding:12px 14px;}
+  .how-num{width:34px;height:34px;border-radius:50%;flex-shrink:0;background:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;}
+  .how-step-title{font-size:14px;font-weight:800;margin-bottom:3px;}
+  .how-step-desc{font-size:12px;color:#334155;line-height:1.6;}
+
+  /* ── START BTN ── */
+  .start-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;}
+  #start-btn{
+    padding:16px 0;width:100%;max-width:320px;
+    font-family:'Cairo',sans-serif;font-size:20px;font-weight:900;cursor:pointer;
+    border-radius:16px;border:none;color:#fff;
+    background:linear-gradient(135deg,#dc2626,#b91c1c);
+    box-shadow:0 6px 24px rgba(220,38,38,.4),0 2px 8px rgba(0,0,0,.15);
+    animation:pulse 2.2s infinite;
+  }
+  .watermark{font-size:11px;color:#64748b;font-weight:600;}
+
+  /* ── GAME HEADER ── */
+  #game-header{
+    background:rgba(0,0,0,.55);backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(255,255,255,.12);
+    padding:8px 14px;display:flex;align-items:center;
+    justify-content:space-between;gap:8px;
+    position:sticky;top:0;z-index:10;flex-wrap:wrap;
+  }
+  .gh-left{display:flex;align-items:center;gap:8px;}
+  #back-btn{
+    cursor:pointer;display:flex;align-items:center;gap:5px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+    border-radius:8px;padding:5px 10px;
+    color:#94a3b8;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;
+  }
+  .gh-title{font-size:14px;font-weight:900;background:linear-gradient(to right,#f87171,#fb923c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .gh-sub{font-size:9px;color:#334155;}
+  .gh-right{display:flex;align-items:center;gap:8px;}
+  #flashlight-badge{
+    font-size:11px;font-weight:700;
+    background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.4);
+    border-radius:8px;padding:4px 10px;
+    color:#fde68a;display:flex;align-items:center;gap:5px;
+  }
+  #timer-svg{transform:rotate(-90deg);flex-shrink:0;}
+
+  /* ── WARNING BANNER ── */
+  #warning-banner{
+    display:none;background:rgba(127,0,0,.75);border-bottom:1px solid #7f0000;
+    text-align:center;padding:6px;font-size:13px;color:#fca5a5;
+    font-weight:bold;animation:pulse 0.65s infinite;
+  }
+
+  /* ── GAME GRID ── */
+  #game-grid{
+    flex:1;padding:12px;
+    display:grid;
+    grid-template-columns:1fr 130px 1fr;
+    gap:0;max-width:700px;margin:0 auto;width:100%;min-height:360px;
+  }
+  .bank{
+    display:flex;flex-direction:column;gap:8px;padding:10px 8px;
+    backdrop-filter:blur(8px);
+  }
+  #left-bank{
+    background:rgba(180,30,30,.18);border:1px solid rgba(239,68,68,.3);
+    border-right:none;border-radius:14px 0 0 14px;
+  }
+  #right-bank{
+    background:rgba(0,100,40,.18);border:1px solid rgba(34,197,94,.3);
+    border-left:none;border-radius:0 14px 14px 0;
+  }
+  .bank-header{
+    text-align:center;font-size:12px;font-weight:bold;
+    border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:8px;margin-bottom:2px;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  #left-bank .bank-header{color:#f87171;border-color:rgba(239,68,68,.22);}
+  #right-bank .bank-header{color:#4ade80;border-color:rgba(34,197,94,.22);}
+  .bank-badge{font-size:10px;border-radius:20px;padding:1px 7px;}
+  #left-bank .bank-badge{background:rgba(239,68,68,.22);color:#fca5a5;}
+  #right-bank .bank-badge{background:rgba(34,197,94,.18);color:#86efac;}
+  .bank-chars{display:flex;flex-direction:column;gap:6px;flex:1;}
+  .bank-footer{text-align:center;font-size:10px;color:#94a3b8;border-top:1px solid rgba(255,255,255,.07);padding-top:6px;font-weight:700;}
+  .bank-empty{text-align:center;font-size:12px;margin-top:20px;font-weight:bold;}
+  #left-bank .bank-empty{color:#7f1d1d;}
+  #right-bank .bank-empty{color:#14532d;}
+
+  /* ── CHAR CARD ── */
+  .char-card{
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:10px 6px;border-radius:14px;width:100%;position:relative;
+    background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);
+    box-shadow:0 2px 8px rgba(0,0,0,.3);
+    transition:all .2s ease;font-family:'Cairo',sans-serif;
+  }
+  .char-card:disabled,.char-card.disabled{opacity:.28;cursor:not-allowed;}
+  .char-card.selected{border-color:var(--char-color);box-shadow:0 0 18px color-mix(in srgb, var(--char-color) 55%, transparent);}
+  .char-card.selected{background:color-mix(in srgb, var(--char-color) 18%, transparent);}
+  .char-check{position:absolute;top:4px;right:4px;background:var(--char-color);border-radius:50%;width:16px;height:16px;display:none;align-items:center;justify-content:center;font-size:9px;color:#000;font-weight:bold;}
+  .char-card.selected .char-check{display:flex;}
+  .char-emoji{font-size:34px;line-height:1;}
+  .char-name{font-size:11px;font-weight:800;text-align:center;color:#f1f5f9;}
+  .char-card.selected .char-name{color:var(--char-color);}
+  .char-speed{font-size:10px;font-weight:700;color:#94a3b8;background:rgba(0,0,0,.35);border-radius:6px;padding:1px 7px;}
+  .char-card.selected .char-speed{color:var(--char-color);}
+
+  /* ── BRIDGE ── */
+  #bridge-col{
+    background:rgba(20,35,55,.6);backdrop-filter:blur(6px);
+    border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1);
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:12px 8px;gap:10px;transition:background .3s ease;
+  }
+  #bridge-col.crossing{
+    background:radial-gradient(ellipse at center,rgba(255,248,180,.5) 0%,rgba(255,230,100,.15) 60%,rgba(20,35,55,.5) 100%);
+    border-color:rgba(255,220,80,.5);box-shadow:0 0 50px rgba(255,240,120,.3) inset;
+  }
+  #bridge-visual{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;flex:1;justify-content:center;}
+  #planks{display:flex;flex-direction:column;gap:4px;width:100%;}
+  .plank{height:9px;border-radius:2px;border:1px solid rgba(0,0,0,.4);transition:all .25s ease;}
+  .plank:nth-child(3n+1){background:linear-gradient(to right,#3b1f0a,#5c3317,#3b1f0a);}
+  .plank:nth-child(3n+2){background:linear-gradient(to right,#4a2810,#6b3d1e,#4a2810);}
+  .plank:nth-child(3n){background:linear-gradient(to right,#2d1608,#4a2810,#2d1608);}
+  .plank.lit{animation:plankLight 1.1s ease-out forwards;box-shadow:0 0 10px rgba(255,230,100,.8);border-color:rgba(255,220,80,.7);}
+  .bridge-abyss{font-size:10px;color:#64748b;letter-spacing:3px;}
+  #flashlight-pos{
+    font-size:11px;color:#fde68a;font-weight:700;
+    background:rgba(100,70,0,.5);border:1px solid rgba(251,191,36,.5);
+    border-radius:8px;padding:3px 10px;
+    display:flex;align-items:center;gap:5px;direction:rtl;
+  }
+  #crossing-label{font-size:12px;color:#4ade80;font-weight:bold;animation:pulse .65s infinite;text-align:center;text-shadow:0 0 8px #4ade80;display:none;}
+
+  /* ── CROSS BUTTON ── */
+  #cross-btn{
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:12px 6px;border-radius:14px;width:100%;
+    background:rgba(255,255,255,.03);border:2px solid rgba(255,255,255,.07);
+    font-family:'Cairo',sans-serif;transition:all .25s ease;
+  }
+  #cross-btn.active{
+    background:linear-gradient(145deg,rgba(34,197,94,.28),rgba(34,197,94,.08));
+    border-color:#22c55e;box-shadow:0 0 18px rgba(34,197,94,.35);
+    animation:glow 2s infinite;
+  }
+  #cross-btn.active:hover{transform:scale(1.02);}
+  .cross-icon{font-size:30px;}
+  .cross-label{font-size:11px;font-weight:bold;text-align:center;color:#1e293b;line-height:1.4;direction:rtl;}
+  #cross-btn.active .cross-label{color:#4ade80;}
+
+  /* ── BOTTOM ── */
+  #game-bottom{max-width:700px;margin:0 auto 16px;width:100%;padding:0 12px;display:flex;flex-direction:column;gap:10px;}
+  #progress-card{
+    background:rgba(15,25,40,.7);backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .prog-labels{display:flex;justify-content:space-between;font-size:11px;color:#64748b;direction:rtl;}
+  #prog-bar-wrap{background:rgba(0,0,0,.4);border-radius:6px;height:10px;overflow:hidden;border:1px solid rgba(255,255,255,.08);}
+  #prog-bar{height:100%;width:0%;background:linear-gradient(to right,#dc2626,#f59e0b,#22c55e);border-radius:6px;transition:width .7s ease;box-shadow:0 0 8px rgba(34,197,94,.5);}
+  #char-dots{display:flex;gap:8px;justify-content:center;}
+  .char-dot{font-size:22px;opacity:.2;transition:all .5s ease;}
+  .char-dot.safe{opacity:1;}
+
+  /* ── LOG ── */
+  #log-panel{
+    height:80px;overflow-y:auto;
+    background:rgba(2,6,23,.6);backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.1);border-radius:10px;
+    padding:6px 12px;direction:rtl;font-family:monospace;
+    font-size:11px;display:flex;flex-direction:column;gap:3px;
+  }
+  .log-entry{opacity:.55;transition:opacity .3s;}
+  .log-entry:last-child{opacity:1;}
+  .log-move{color:#4ade80;}
+  .log-horror{color:#f87171;}
+  .log-info{color:#64748b;}
+
+  /* ── FLASH OVERLAY ── */
+  #flash-overlay{
+    display:none;position:fixed;inset:0;z-index:150;pointer-events:none;
+    background:radial-gradient(ellipse at center,#ffffff 0%,#fffde0 35%,#fff8c0 60%,transparent 100%);
+  }
+  #flash-overlay.active{display:block;animation:flashBurst 1.1s ease-out forwards;}
+
+  /* ── END OVERLAY ── */
+  #end-overlay{
+    display:none;position:fixed;inset:0;z-index:200;backdrop-filter:blur(10px);
+    flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;
+  }
+  #end-overlay.active{display:flex;}
+  #end-overlay.win{background:rgba(0,20,8,.96);}
+  #end-overlay.lose{background:rgba(20,0,0,.97);}
+  #end-icon{font-size:80px;animation:pulse 1.1s infinite;}
+  #end-title{font-size:26px;font-weight:900;text-align:center;max-width:320px;line-height:1.4;}
+  #end-overlay.win #end-icon{filter:drop-shadow(0 0 24px #22c55e);}
+  #end-overlay.lose #end-icon{filter:drop-shadow(0 0 24px #ef4444);}
+  #end-overlay.win #end-title{color:#4ade80;text-shadow:0 0 30px #22c55e;}
+  #end-overlay.lose #end-title{color:#f87171;text-shadow:0 0 30px #ef4444;}
+  #end-desc{
+    font-size:14px;color:#cbd5e1;direction:rtl;text-align:center;
+    max-width:280px;line-height:1.9;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 20px;
+  }
+  .end-btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:260px;}
+  #restart-btn,#end-back-btn{
+    padding:13px;font-family:'Cairo',sans-serif;font-size:16px;font-weight:800;
+    cursor:pointer;border-radius:14px;direction:rtl;width:100%;
+  }
+  #end-overlay.win  #restart-btn{background:rgba(34,197,94,.2);border:2px solid #22c55e;color:#4ade80;}
+  #end-overlay.lose #restart-btn{background:rgba(239,68,68,.2);border:2px solid #ef4444;color:#f87171;}
+  #end-back-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);color:#94a3b8;}
+  .end-wm{font-size:10px;color:#334155;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- PARTICLES                                                       -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<div id="particles"></div>
+<div id="flash-overlay"></div>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- INTRO SCREEN                                                    -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<div id="intro-screen" class="screen active">
+  <nav class="intro-nav">
+    <div class="intro-nav-title">
+      <span style="animation:zombieSway 2.5s infinite ease-in-out;display:inline-block">🧟</span>
+      الهروب الكبير من المعمل
+    </div>
+    <div class="intro-nav-sub">Hesham Alghamrawi — L&D Consultant</div>
+  </nav>
+
+  <div class="intro-content">
+
+    <!-- HERO -->
+    <div class="hero-section">
+      <div class="hero-zombie">🧟</div>
+      <div>
+        <div class="hero-title">الهروب الكبير من المعمل</div>
+        <div class="hero-sub">ZOMBIE LAB ESCAPE</div>
+      </div>
+      <div class="story-card">
+        المعمل <strong style="color:#dc2626">B-7</strong> سقط. فشلت التجربة وتحوّل الجميع إلى زومبيز.
+        نجا <strong style="color:#d97706">4 أشخاص</strong> فقط ووصلوا إلى حافة جسر معلق مظلم.
+        أمامهم جسر واحد، كشاف واحد، و<strong style="color:#16a34a"> 17 دقيقة </strong>قبل أن يصل الزومبيز.
+      </div>
+      <div class="stat-pills">
+        <div class="stat-pill" style="background:#fef3c7;border:1.5px solid #fbbf24">
+          <span class="stat-val" style="color:#92400e">4</span>
+          <span class="stat-label" style="color:#92400e">ناجون</span>
+        </div>
+        <div class="stat-pill" style="background:#e0f2fe;border:1.5px solid #38bdf8">
+          <span class="stat-val" style="color:#0c4a6e">1</span>
+          <span class="stat-label" style="color:#0c4a6e">كشاف</span>
+        </div>
+        <div class="stat-pill" style="background:#fee2e2;border:1.5px solid #f87171">
+          <span class="stat-val" style="color:#7f1d1d">17</span>
+          <span class="stat-label" style="color:#7f1d1d">دقيقة</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RULES -->
+    <div>
+      <div class="section-header">
+        <span style="font-size:22px">📋</span>
+        <span class="section-title">قواعد اللعبة</span>
+      </div>
+      <div class="rules-grid">
+        <div class="rule-card" style="background:#eff6ff;border:1.5px solid #93c5fd">
+          <div class="rule-icon">🌉</div>
+          <div class="rule-title" style="color:#1d4ed8">سعة الجسر</div>
+          <div class="rule-desc">شخصان كحد أقصى يعبران في نفس الوقت</div>
+        </div>
+        <div class="rule-card" style="background:#fffbeb;border:1.5px solid #fcd34d">
+          <div class="rule-icon">🔦</div>
+          <div class="rule-title" style="color:#b45309">الكشاف الوحيد</div>
+          <div class="rule-desc">كشاف واحد — لا يُرمى، يُحمل يدوياً</div>
+        </div>
+        <div class="rule-card" style="background:#fff1f2;border:1.5px solid #fca5a5">
+          <div class="rule-icon">⏱️</div>
+          <div class="rule-title" style="color:#b91c1c">وقت العبور</div>
+          <div class="rule-desc">يُحسب بسرعة الشخص الأبطأ في المجموعة</div>
+        </div>
+        <div class="rule-card" style="background:#f0fdf4;border:1.5px solid #86efac">
+          <div class="rule-icon">🏆</div>
+          <div class="rule-title" style="color:#15803d">شرط الفوز</div>
+          <div class="rule-desc">أوصل الجميع للضفة الآمنة في 17 دقيقة أو أقل</div>
+        </div>
+      </div>
+
+      <!-- CHARACTERS SPEED -->
+      <div class="chars-list">
+        <div style="font-size:12px;color:#64748b;font-weight:700;margin-bottom:4px">🏃 سرعات الشخصيات:</div>
+        <div class="char-row" style="background:#f0fdf4;border:1.5px solid #86efac">
+          <span class="char-row-emoji">🧑‍🔬</span>
+          <span class="char-row-name" style="color:#15803d">العالم الشاب</span>
+          <span class="char-row-speed" style="color:#166534;background:#dcfce7;border:1px solid #86efac">⏱ 1 دقيقة</span>
+        </div>
+        <div class="char-row" style="background:#eff6ff;border:1.5px solid #93c5fd">
+          <span class="char-row-emoji">👩‍🔬</span>
+          <span class="char-row-name" style="color:#1d4ed8">العالمة الشابة</span>
+          <span class="char-row-speed" style="color:#1e40af;background:#dbeafe;border:1px solid #93c5fd">⏱ 2 دقيقة</span>
+        </div>
+        <div class="char-row" style="background:#fffbeb;border:1.5px solid #fcd34d">
+          <span class="char-row-emoji">💂</span>
+          <span class="char-row-name" style="color:#b45309">فرد الأمن</span>
+          <span class="char-row-speed" style="color:#92400e;background:#fef3c7;border:1px solid #fcd34d">⏱ 5 دقائق</span>
+        </div>
+        <div class="char-row" style="background:#fff1f2;border:1.5px solid #fca5a5">
+          <span class="char-row-emoji">👴</span>
+          <span class="char-row-name" style="color:#b91c1c">العالم العجوز</span>
+          <span class="char-row-speed" style="color:#7f1d1d;background:#fee2e2;border:1px solid #fca5a5">⏱ 10 دقائق</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY -->
+    <div class="how-card">
+      <div class="how-title"><span style="font-size:22px">🎮</span> كيف تلعب؟</div>
+      <div class="how-steps">
+        <div class="how-step" style="background:#eff6ff;border:1.5px solid #93c5fd">
+          <div class="how-num" style="border:2px solid #93c5fd;color:#1d4ed8">١</div>
+          <div>
+            <div class="how-step-title" style="color:#1d4ed8">اختر الشخصيات</div>
+            <div class="how-step-desc">انقر على شخصية أو شخصيتين من جانب الكشاف لتحديدهم</div>
+          </div>
+        </div>
+        <div class="how-step" style="background:#fffbeb;border:1.5px solid #fcd34d">
+          <div class="how-num" style="border:2px solid #fcd34d;color:#b45309">٢</div>
+          <div>
+            <div class="how-step-title" style="color:#b45309">اعبر الجسر</div>
+            <div class="how-step-desc">اضغط «اعبر الجسر» لتحريك المختارين للضفة الأخرى</div>
+          </div>
+        </div>
+        <div class="how-step" style="background:#f0fdf4;border:1.5px solid #86efac">
+          <div class="how-num" style="border:2px solid #86efac;color:#15803d">٣</div>
+          <div>
+            <div class="how-step-title" style="color:#15803d">أعد الكشاف</div>
+            <div class="how-step-desc">اختر شخصاً من الضفة الآمنة ليعود بالكشاف للباقين</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- START -->
+    <div class="start-wrap">
+      <button id="start-btn">🎮 ابدأ اللعبة الآن</button>
+      <div class="watermark">Designed by Hesham Alghamrawi — L&D Consultant</div>
+    </div>
+
+  </div>
+</div><!-- end intro-screen -->
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- GAME SCREEN                                                     -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<div id="game-screen" class="screen">
+
+  <header id="game-header">
+    <div class="gh-left">
+      <button id="back-btn">← القواعد</button>
+      <div>
+        <div class="gh-title">🧟 الهروب من المعمل</div>
+        <div class="gh-sub">Hesham Alghamrawi — L&D Consultant</div>
+      </div>
+    </div>
+    <div class="gh-right">
+      <div id="flashlight-badge"><span style="font-size:16px">🔦</span><span id="flash-label">خطر ←</span></div>
+      <svg id="timer-svg" width="64" height="64">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="5"/>
+        <circle id="timer-arc" cx="32" cy="32" r="26" fill="none" stroke="#4ade80" stroke-width="5"
+          stroke-dasharray="0 163.36" stroke-linecap="round"
+          style="transition:all .5s ease;filter:drop-shadow(0 0 6px #4ade80)"/>
+        <text id="timer-text" x="32" y="32" text-anchor="middle" dominant-baseline="central"
+          style="transform:rotate(90deg);transform-origin:32px 32px;fill:#4ade80;font-size:11px;font-weight:bold;font-family:monospace">0/17</text>
+      </svg>
+    </div>
+  </header>
+
+  <div id="warning-banner">⚠️ الزومبيز يقتربون! ⚠️</div>
+
+  <div id="game-grid">
+    <!-- LEFT BANK -->
+    <div id="left-bank" class="bank">
+      <div class="bank-header">
+        <span id="zombie-icon" style="font-size:18px;animation:zombieSway 2.5s infinite;display:inline-block">🧟</span>
+        <span>الخطر</span>
+        <span id="left-count" class="bank-badge">4</span>
+      </div>
+      <div id="left-chars" class="bank-chars"></div>
+      <div id="left-footer" class="bank-footer">0 / 2 مختار</div>
+    </div>
+
+    <!-- BRIDGE -->
+    <div id="bridge-col">
+      <div id="bridge-visual">
+        <svg width="100%" height="20" viewBox="0 0 140 20" preserveAspectRatio="none">
+          <path d="M6,3 Q70,18 134,3" stroke="#92400e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M6,3 Q70,18 134,3" stroke="#fbbf24" stroke-width="1" fill="none" stroke-linecap="round" stroke-dasharray="5 4" opacity="0.5"/>
+          <line x1="20" y1="6" x2="20" y2="16" stroke="#78350f" stroke-width="1.2"/>
+          <line x1="40" y1="11" x2="40" y2="21" stroke="#78350f" stroke-width="1.2"/>
+          <line x1="60" y1="15" x2="60" y2="25" stroke="#78350f" stroke-width="1.2"/>
+          <line x1="80" y1="16" x2="80" y2="26" stroke="#78350f" stroke-width="1.2"/>
+          <line x1="100" y1="14" x2="100" y2="24" stroke="#78350f" stroke-width="1.2"/>
+          <line x1="120" y1="9"  x2="120" y2="19" stroke="#78350f" stroke-width="1.2"/>
+        </svg>
+        <div id="planks">
+          <div class="plank"></div><div class="plank"></div><div class="plank"></div>
+          <div class="plank"></div><div class="plank"></div><div class="plank"></div>
+          <div class="plank"></div>
+        </div>
+        <svg width="100%" height="20" viewBox="0 0 140 20" preserveAspectRatio="none" style="transform:scaleY(-1)">
+          <path d="M6,3 Q70,18 134,3" stroke="#92400e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div class="bridge-abyss">▼ ▼ ▼</div>
+        <div id="flashlight-pos"><span style="font-size:14px">🔦</span><span id="flash-pos-label">عند الخطر</span></div>
+        <div id="crossing-label">← يعبرون الجسر →</div>
+      </div>
+
+      <button id="cross-btn">
+        <span id="cross-icon" class="cross-icon">🌉</span>
+        <span id="cross-label" class="cross-label">اعبر الجسر</span>
+      </button>
+    </div>
+
+    <!-- RIGHT BANK -->
+    <div id="right-bank" class="bank">
+      <div class="bank-header">
+        <span>الأمان</span>
+        <span id="right-count" class="bank-badge">0</span>
+        <span style="font-size:18px">🛡️</span>
+      </div>
+      <div id="right-chars" class="bank-chars"></div>
+      <div id="right-footer" class="bank-footer" style="display:none">اختر من يعود بالكشاف</div>
+    </div>
+  </div>
+
+  <!-- BOTTOM -->
+  <div id="game-bottom">
+    <div id="progress-card">
+      <div class="prog-labels">
+        <span>🧟 الخطر (<span id="pl">4</span>)</span>
+        <span id="prog-text" style="color:#94a3b8;font-weight:700">تقدم: 0/4</span>
+        <span>الأمان (<span id="pr">0</span>) 🛡️</span>
+      </div>
+      <div id="prog-bar-wrap"><div id="prog-bar"></div></div>
+      <div id="char-dots"></div>
+    </div>
+    <div id="log-panel"></div>
+  </div>
+</div><!-- end game-screen -->
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- END OVERLAY                                                     -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<div id="end-overlay">
+  <div id="end-icon"></div>
+  <div id="end-title"></div>
+  <div id="end-desc"></div>
+  <div class="end-btns">
+    <button id="restart-btn">🔄 العب مجدداً</button>
+    <button id="end-back-btn">← العودة للقواعد</button>
+  </div>
+  <div class="end-wm">Designed by Hesham Alghamrawi — L&D Consultant</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// GAME DATA
+// ══════════════════════════════════════════════
+const CHARACTERS = [
+  { id:"ys", nameAr:"العالم الشاب",   emoji:"🧑‍🔬", speed:1,  color:"#4ade80" },
+  { id:"yf", nameAr:"العالمة الشابة", emoji:"👩‍🔬", speed:2,  color:"#38bdf8" },
+  { id:"sg", nameAr:"فرد الأمن",      emoji:"💂",   speed:5,  color:"#fbbf24" },
+  { id:"oe", nameAr:"العالم العجوز",  emoji:"👴",   speed:10, color:"#f87171" },
+];
+const MAX_TIME = 17;
+const HORROR = [
+  "...صوت أنين يتصاعد من الظلام خلفكم...",
+  "...الجسر يئن ويتأرجح تحت الريح...",
+  "...رائحة عفن تملأ الهواء من كل جهة...",
+  "...ظلال ضخمة تتحرك بين الأشجار...",
+  "...صرخة مفاجئة تشق صمت الليل...",
+  "...أصوات أقدام تجرّ نفسها تقترب...",
+  "...شيء ما كسر غصناً ضخماً خلفكم...",
+  "...عيون حمراء تلمع في الظلام...",
+];
+const rndHorror = () => HORROR[Math.floor(Math.random() * HORROR.length)];
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let state = {};
+function initState() {
+  state = {
+    positions: Object.fromEntries(CHARACTERS.map(c => [c.id,"left"])),
+    flashlight: "left",
+    elapsed: 0,
+    selected: [],
+    crossing: false,
+    gameState: "playing",
+    log: [{ type:"info", text:"🧟 المعمل سقط — انطلقوا نحو الجسر!" }],
+  };
+}
+
+// ══════════════════════════════════════════════
+// AUDIO
+// ══════════════════════════════════════════════
+let audioCtx = null;
+function createHorrorAudio(ctx) {
+  const master = ctx.createGain(); master.gain.value = 0.7; master.connect(ctx.destination);
+  function creakAt(t) {
+    const osc=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+    const freq=180+Math.random()*260; osc.type="sawtooth"; osc.frequency.setValueAtTime(freq,t);
+    osc.frequency.exponentialRampToValueAtTime(freq*(0.5+Math.random()*0.6),t+0.3+Math.random()*0.4);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.12+Math.random()*0.1,t+0.05);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.5+Math.random()*0.5);
+    f.type="bandpass"; f.frequency.value=900; f.Q.value=3;
+    osc.connect(f); f.connect(g); g.connect(master); osc.start(t); osc.stop(t+1.2);
+  }
+  let ct=ctx.currentTime+0.5; for(let i=0;i<120;i++){creakAt(ct);ct+=0.8+Math.random()*3.5;}
+  function moanAt(t) {
+    const dur=2.5+Math.random()*2,f1=80+Math.random()*40;
+    const osc=ctx.createOscillator(),g=ctx.createGain(),filt=ctx.createBiquadFilter();
+    osc.type="sawtooth"; osc.frequency.value=f1;
+    osc.frequency.linearRampToValueAtTime(f1*(0.7+Math.random()*0.5),t+dur);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.13,t+0.4);
+    g.gain.setValueAtTime(0.13,t+dur-0.5); g.gain.linearRampToValueAtTime(0,t+dur);
+    filt.type="lowpass"; filt.frequency.setValueAtTime(400,t);
+    filt.frequency.linearRampToValueAtTime(900,t+dur*0.5);
+    filt.frequency.linearRampToValueAtTime(200,t+dur); filt.Q.value=8;
+    osc.connect(filt); filt.connect(g); g.connect(master); osc.start(t); osc.stop(t+dur+0.1);
+  }
+  let mt=ctx.currentTime+1; for(let i=0;i<60;i++){moanAt(mt);mt+=3+Math.random()*5;}
+  function shockAt(t) {
+    const osc=ctx.createOscillator(),g=ctx.createGain(),filt=ctx.createBiquadFilter();
+    const base=800+Math.random()*1200; osc.type="square"; osc.frequency.setValueAtTime(base,t);
+    osc.frequency.exponentialRampToValueAtTime(base*2.5,t+0.08);
+    osc.frequency.exponentialRampToValueAtTime(base*0.3,t+0.35);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.22,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.4);
+    filt.type="highpass"; filt.frequency.value=600;
+    osc.connect(filt); filt.connect(g); g.connect(master); osc.start(t); osc.stop(t+0.5);
+  }
+  let st=ctx.currentTime+6; for(let i=0;i<40;i++){shockAt(st);st+=8+Math.random()*14;}
+  function hbAt(t) {
+    for(const off of [0,0.22]) {
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type="sine"; o.frequency.value=65;
+      g.gain.setValueAtTime(0,t+off); g.gain.linearRampToValueAtTime(0.28,t+off+0.04);
+      g.gain.exponentialRampToValueAtTime(0.001,t+off+0.35);
+      o.connect(g); g.connect(master); o.start(t+off); o.stop(t+off+0.4);
+    }
+  }
+  let ht=ctx.currentTime+0.2; for(let i=0;i<200;i++){hbAt(ht);ht+=1.0+Math.random()*0.3;}
+  const wb=ctx.createBuffer(1,ctx.sampleRate*8,ctx.sampleRate);
+  const wd=wb.getChannelData(0); for(let i=0;i<wd.length;i++) wd[i]=Math.random()*2-1;
+  const ws=ctx.createBufferSource(); ws.buffer=wb; ws.loop=true;
+  const wf=ctx.createBiquadFilter(); wf.type="bandpass"; wf.frequency.value=500; wf.Q.value=0.4;
+  const wg=ctx.createGain(); wg.gain.value=0.04;
+  ws.connect(wf); wf.connect(wg); wg.connect(master); ws.start();
+}
+
+// ══════════════════════════════════════════════
+// PARTICLES
+// ══════════════════════════════════════════════
+(function spawnParticles() {
+  const container = document.getElementById('particles');
+  for(let i=0;i<20;i++) {
+    const d = document.createElement('div');
+    const size = 2 + Math.random()*4;
+    const opacity = 0.08 + Math.random()*0.15;
+    d.style.cssText = `position:absolute;bottom:-12px;left:${Math.random()*100}%;
+      width:${size}px;height:${size}px;border-radius:50%;
+      background:rgba(74,222,128,${opacity});
+      animation:floatUp ${7+Math.random()*8}s ${Math.random()*10}s infinite linear;`;
+    container.appendChild(d);
+  }
+})();
+
+// ══════════════════════════════════════════════
+// SCREEN SWITCHING
+// ══════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════
+function renderChars(containerId, side) {
+  const wrap = document.getElementById(containerId);
+  wrap.innerHTML = '';
+  const chars = CHARACTERS.filter(c => state.positions[c.id] === side);
+  if(chars.length === 0) {
+    const emp = document.createElement('div');
+    emp.className = 'bank-empty';
+    emp.textContent = side === 'left' ? '✅ الجميع عبروا!' : '— انتظار —';
+    wrap.appendChild(emp);
+    return;
+  }
+  chars.forEach(c => {
+    const btn = document.createElement('button');
+    const sel = state.selected.includes(c.id);
+    const disabled = state.flashlight !== side || state.crossing || state.gameState !== 'playing';
+    btn.className = 'char-card' + (sel ? ' selected' : '') + (disabled ? ' disabled' : '');
+    btn.style.setProperty('--char-color', c.color);
+    btn.disabled = disabled;
+    btn.innerHTML = `
+      <div class="char-check">✓</div>
+      <div class="char-emoji">${c.emoji}</div>
+      <div class="char-name">${c.nameAr}</div>
+      <div class="char-speed">⏱ ${c.speed}د</div>`;
+    if(!disabled) btn.onclick = () => toggleSelect(c.id, side);
+    wrap.appendChild(btn);
+  });
+}
+
+function renderLog() {
+  const panel = document.getElementById('log-panel');
+  panel.innerHTML = '';
+  state.log.slice(-20).forEach((e,i,arr) => {
+    const d = document.createElement('div');
+    d.className = `log-entry log-${e.type}`;
+    if(i === arr.length-1) d.style.opacity = '1';
+    d.textContent = e.text;
+    panel.appendChild(d);
+  });
+  panel.scrollTop = panel.scrollHeight;
+}
+
+function renderProgress() {
+  const left  = CHARACTERS.filter(c => state.positions[c.id]==='left').length;
+  const right = CHARACTERS.filter(c => state.positions[c.id]==='right').length;
+  document.getElementById('left-count').textContent  = left;
+  document.getElementById('right-count').textContent = right;
+  document.getElementById('pl').textContent = left;
+  document.getElementById('pr').textContent = right;
+  document.getElementById('prog-text').textContent = `تقدم: ${right}/${CHARACTERS.length}`;
+  document.getElementById('prog-bar').style.width = `${(right/CHARACTERS.length)*100}%`;
+
+  const dots = document.getElementById('char-dots');
+  dots.innerHTML = '';
+  CHARACTERS.forEach(c => {
+    const s = document.createElement('span');
+    s.className = 'char-dot' + (state.positions[c.id]==='right' ? ' safe' : '');
+    s.style.filter = state.positions[c.id]==='right' ? `drop-shadow(0 0 5px ${c.color})` : 'none';
+    s.textContent = c.emoji;
+    dots.appendChild(s);
+  });
+}
+
+function renderFooters() {
+  const lf = document.getElementById('left-footer');
+  const rf = document.getElementById('right-footer');
+  if(state.flashlight === 'left') {
+    const cnt = state.selected.filter(id => state.positions[id]==='left').length;
+    lf.style.display='block'; lf.textContent = `${cnt} / 2 مختار`;
+  } else {
+    lf.style.display='none';
+  }
+  rf.style.display = state.flashlight === 'right' ? 'block' : 'none';
+}
+
+function renderTimer() {
+  const pct = Math.min(state.elapsed / MAX_TIME, 1);
+  const r=26, circ=2*Math.PI*r;
+  const color = pct > 0.82 ? '#ef4444' : pct > 0.58 ? '#f59e0b' : '#4ade80';
+  const arc = document.getElementById('timer-arc');
+  arc.setAttribute('stroke-dasharray', `${pct*circ} ${circ}`);
+  arc.setAttribute('stroke', color);
+  arc.style.filter = `drop-shadow(0 0 6px ${color})`;
+  document.getElementById('timer-text').textContent = `${state.elapsed}/${MAX_TIME}`;
+  document.getElementById('timer-text').style.fill = color;
+}
+
+function renderFlashlight() {
+  const lbl = state.flashlight === 'left' ? 'خطر ←' : '→ أمان';
+  document.getElementById('flash-label').textContent = lbl;
+  document.getElementById('flash-pos-label').textContent = state.flashlight === 'left' ? 'عند الخطر' : 'عند الأمان';
+}
+
+function renderCrossBtn() {
+  const btn = document.getElementById('cross-btn');
+  const activeSel = state.selected.filter(id => state.positions[id] === state.flashlight);
+  const can = activeSel.length >= 1 && !state.crossing && state.gameState === 'playing';
+  btn.className = can ? 'active' : '';
+  document.getElementById('cross-icon').textContent = state.crossing ? '⏳' : '🌉';
+  document.getElementById('cross-label').textContent = state.crossing ? 'يعبرون...' : 'اعبر الجسر';
+}
+
+function renderBridge() {
+  const col = document.getElementById('bridge-col');
+  const planks = document.querySelectorAll('.plank');
+  if(state.crossing) {
+    col.classList.add('crossing');
+    document.getElementById('crossing-label').style.display = 'block';
+    planks.forEach(p => p.classList.add('lit'));
+  } else {
+    col.classList.remove('crossing');
+    document.getElementById('crossing-label').style.display = 'none';
+    planks.forEach(p => p.classList.remove('lit'));
+  }
+}
+
+function renderBackground() {
+  const pct = state.elapsed / MAX_TIME;
+  const gs = document.getElementById('game-screen');
+  if(pct > 0.82) gs.style.background='linear-gradient(160deg,#3b1010 0%,#4a1414 40%,#2d0c0c 100%)';
+  else if(pct > 0.55) gs.style.background='linear-gradient(160deg,#2d2008 0%,#3d2c0a 40%,#1e1505 100%)';
+  else gs.style.background='linear-gradient(160deg,#1e2d3d 0%,#243447 40%,#162333 100%)';
+}
+
+function renderWarning() {
+  const tl = MAX_TIME - state.elapsed;
+  const wb = document.getElementById('warning-banner');
+  if(tl <= 5 && tl > 0 && state.gameState === 'playing') {
+    wb.style.display='block';
+    wb.textContent = `⚠️ الزومبيز على بُعد ${tl} دقيقة فقط — أسرعوا! ⚠️`;
+  } else {
+    wb.style.display='none';
+  }
+}
+
+function render() {
+  renderChars('left-chars', 'left');
+  renderChars('right-chars', 'right');
+  renderProgress();
+  renderFooters();
+  renderTimer();
+  renderFlashlight();
+  renderCrossBtn();
+  renderBridge();
+  renderBackground();
+  renderWarning();
+  renderLog();
+}
+
+// ══════════════════════════════════════════════
+// ACTIONS
+// ══════════════════════════════════════════════
+function toggleSelect(id, side) {
+  if(state.crossing || state.gameState !== 'playing') return;
+  if(state.positions[id] !== state.flashlight) return;
+  const idx = state.selected.indexOf(id);
+  if(idx > -1) {
+    state.selected.splice(idx, 1);
+  } else {
+    const sameCount = state.selected.filter(s => state.positions[s] === state.flashlight).length;
+    if(sameCount >= 2) return;
+    state.selected.push(id);
+  }
+  render();
+}
+
+let crossTimer = null;
+function doCross() {
+  const activeSel = state.selected.filter(id => state.positions[id] === state.flashlight);
+  if(activeSel.length < 1 || state.crossing || state.gameState !== 'playing') return;
+  const chars = CHARACTERS.filter(c => activeSel.includes(c.id));
+  const slowest = Math.max(...chars.map(c => c.speed));
+  const newElapsed = state.elapsed + slowest;
+  const dest = state.flashlight === 'left' ? 'right' : 'left';
+  activeSel.forEach(id => { state.positions[id] = dest; });
+  const names = chars.map(c => `${c.emoji} ${c.nameAr}`).join(' و ');
+  const allRight = CHARACTERS.every(c => state.positions[c.id] === 'right');
+  let gs = 'playing';
+  if(allRight && newElapsed <= MAX_TIME) gs = 'win';
+  else if(newElapsed > MAX_TIME) gs = 'lose';
+  state.flashlight = dest;
+  state.elapsed = newElapsed;
+  state.selected = [];
+  state.crossing = true;
+  state.gameState = gs;
+  state.log.push({ type:'move',   text:`${names} — ${slowest}د | الإجمالي: ${newElapsed}د` });
+  state.log.push({ type:'horror', text:rndHorror() });
+
+  // Flash
+  const fo = document.getElementById('flash-overlay');
+  fo.classList.remove('active');
+  void fo.offsetWidth;
+  fo.classList.add('active');
+
+  render();
+
+  clearTimeout(crossTimer);
+  crossTimer = setTimeout(() => {
+    state.crossing = false;
+    fo.classList.remove('active');
+    render();
+    if(state.gameState === 'win') showEndOverlay('win');
+    else if(state.gameState === 'lose') showEndOverlay('lose');
+  }, 1100);
+}
+
+function showEndOverlay(type) {
+  const ov = document.getElementById('end-overlay');
+  ov.className = `active ${type}`;
+  document.getElementById('end-icon').textContent = type === 'win' ? '🏆' : '🧟';
+  document.getElementById('end-title').textContent = type === 'win'
+    ? '🎉 نجوتم! قطعتم الحبال وانهار الجسر!'
+    : '💀 الزومبيز أدركوكم في الظلام!';
+  document.getElementById('end-desc').textContent = type === 'win'
+    ? `أبليتم بشجاعة!\nالوقت: ${state.elapsed} / ${MAX_TIME} دقيقة`
+    : `انتهى الوقت بعد ${state.elapsed} دقيقة.\nلم يُنجَ أحد.`;
+}
+
+function startGame() {
+  initState();
+  showScreen('game-screen');
+  render();
+  try {
+    if(audioCtx) { audioCtx.close(); audioCtx=null; }
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    createHorrorAudio(audioCtx);
+  } catch(_) {}
+}
+
+function goBack() {
+  clearTimeout(crossTimer);
+  if(audioCtx) { try{audioCtx.close();}catch(_){} audioCtx=null; }
+  document.getElementById('end-overlay').className = '';
+  document.getElementById('flash-overlay').classList.remove('active');
+  initState();
+  showScreen('intro-screen');
+}
+
+// ══════════════════════════════════════════════
+// EVENT LISTENERS
+// ══════════════════════════════════════════════
+document.getElementById('start-btn').onclick   = startGame;
+document.getElementById('back-btn').onclick    = goBack;
+document.getElementById('cross-btn').onclick   = doCross;
+document.getElementById('restart-btn').onclick = () => {
+  document.getElementById('end-overlay').className = '';
+  initState(); render();
+};
+document.getElementById('end-back-btn').onclick = goBack;
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+initState();
+</script>
+</body>
+</html>
